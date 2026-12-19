@@ -61,6 +61,27 @@ function normalizeIdArray(value) {
   return [];
 }
 
+async function validateAssignees(user, ids) {
+  const assignees = await User.find({ _id: { $in: ids }, isActive: true });
+  if (assignees.length !== new Set(ids.map(String)).size) {
+    throw new ApiError(400, 'One or more assigned users do not exist or are inactive.');
+  }
+
+  if (user.role === ROLES.MANAGER) {
+    const unauthorized = assignees.find((assignee) => {
+      const underManager = assignee.managerId && assignee.managerId.equals(user._id);
+      const sameDept =
+        user.departmentId && assignee.departmentId && assignee.departmentId.equals(user.departmentId);
+      return !underManager && !sameDept;
+    });
+    if (unauthorized) {
+      throw new ApiError(403, 'You can only assign tasks to members of your own team.');
+    }
+  }
+
+  return assignees;
+}
+
 export function canUserAccessTask(user, task) {
   if (user.role === ROLES.HR_ADMIN) return true;
   if (user.role === ROLES.MANAGER) {
@@ -163,22 +184,7 @@ export const createTask = asyncHandler(async (req, res) => {
   const targetDeptId =
     req.user.role === ROLES.MANAGER ? req.user.departmentId : departmentId || req.user.departmentId || null;
 
-  const assignees = await User.find({ _id: { $in: assigneeIds }, isActive: true });
-  if (assignees.length !== assigneeIds.length) {
-    throw new ApiError(400, 'One or more assigned users do not exist or are inactive.');
-  }
-
-  // Managers can only assign tasks to members of their own team/department
-  if (req.user.role === ROLES.MANAGER) {
-    const unauthorized = assignees.find((u) => {
-      const underManager = u.managerId && u.managerId.equals(req.user._id);
-      const sameDept = req.user.departmentId && u.departmentId && u.departmentId.equals(req.user.departmentId);
-      return !underManager && !sameDept;
-    });
-    if (unauthorized) {
-      throw new ApiError(403, `You can only assign tasks to members of your own team (${unauthorized.fullName}).`);
-    }
-  }
+  const assignees = await validateAssignees(req.user, assigneeIds);
 
   const attachments = (req.files || []).map((file) => mapUploadedAttachment(file, req.user._id));
 
@@ -275,6 +281,7 @@ export const updateTask = asyncHandler(async (req, res) => {
   if (assignedTo !== undefined) {
     const ids = normalizeIdArray(assignedTo);
     if (ids.length === 0) throw new ApiError(400, 'At least one assignee is required.');
+    await validateAssignees(req.user, ids);
     task.assignedTo = ids;
     changes.push({ field: 'assignedTo', newValue: ids });
   }
@@ -312,8 +319,11 @@ export const updateTaskStatus = asyncHandler(async (req, res) => {
   const { status, progress, note } = req.body;
 
   // Employees cannot directly mark a task Completed — they must submit it for review
-  if (req.user.role === ROLES.EMPLOYEE && status === 'Completed') {
-    throw new ApiError(403, 'Employees must submit completed work for manager review.');
+  if (status === 'Completed' || status === 'Under Review' || status === 'Revision Requested') {
+    throw new ApiError(403, 'Use the submission and review workflow to change a task to this status.');
+  }
+  if (task.status === 'Completed' || task.status === 'Under Review') {
+    throw new ApiError(403, 'Tasks awaiting review or already approved cannot be changed here.');
   }
 
   const oldStatus = task.status;

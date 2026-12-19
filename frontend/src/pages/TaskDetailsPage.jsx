@@ -179,10 +179,10 @@ export default function TaskDetailsPage() {
   if (!task) return <p className="text-sm text-muted">Task not found.</p>;
 
   const overdue = isOverdue(task.deadline, task.status);
-  const allowedStatuses =
-    user?.role === 'employee'
-      ? TASK_STATUS_LIST.filter((s) => s !== 'Completed')
-      : TASK_STATUS_LIST;
+  const canUpdateProgress = task.status !== 'Completed' && task.status !== 'Under Review';
+  const allowedStatuses = TASK_STATUS_LIST.filter(
+    (status) => status === task.status || status === 'To Do' || status === 'In Progress'
+  );
 
   return (
     <div>
@@ -392,10 +392,15 @@ export default function TaskDetailsPage() {
               <select
                 className="input-field text-xs"
                 value={statusVal}
+                disabled={!canUpdateProgress}
                 onChange={(e) => setStatusVal(e.target.value)}
               >
                 {allowedStatuses.map((s) => (
-                  <option key={s} value={s}>
+                  <option
+                    key={s}
+                    value={s}
+                    disabled={s !== 'To Do' && s !== 'In Progress'}
+                  >
                     {s}
                   </option>
                 ))}
@@ -412,11 +417,17 @@ export default function TaskDetailsPage() {
                 max={100}
                 step={5}
                 value={progressVal}
+                disabled={!canUpdateProgress}
                 onChange={(e) => setProgressVal(e.target.value)}
                 className="w-full accent-primary"
               />
             </div>
-            <button type="button" onClick={handleStatusSave} className="btn-primary w-full text-xs">
+            <button
+              type="button"
+              onClick={handleStatusSave}
+              disabled={!canUpdateProgress}
+              className="btn-primary w-full text-xs disabled:opacity-50"
+            >
               Save Progress
             </button>
           </div>

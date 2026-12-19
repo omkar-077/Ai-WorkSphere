@@ -11,6 +11,10 @@ export const createConversationSchema = z.object({
   title: z.string().trim().min(1).max(150).optional(),
 });
 
+export const renameConversationSchema = z.object({
+  title: z.string().trim().min(1).max(150),
+});
+
 export const sendChatSchema = z.object({
   conversationId: z.string().optional().nullable(),
   message: z.string().trim().min(1, 'Message cannot be empty.').max(2500),
@@ -73,7 +77,7 @@ export const renameConversation = asyncHandler(async (req, res) => {
   });
   if (!conversation) throw new ApiError(404, 'Conversation not found.');
 
-  conversation.title = req.body.title.trim().slice(0, 150);
+  conversation.title = req.body.title;
   await conversation.save();
   sendSuccess(res, { conversation }, 'Conversation renamed.');
 });

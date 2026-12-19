@@ -9,7 +9,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const env = {
   port: Number(process.env.PORT) || 5000,
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv: process.env.NODE_ENV || 'production',
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/worksphere_ai',
   jwtSecret: process.env.JWT_SECRET || 'dev-only-change-this-secret-before-production',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
@@ -22,5 +22,22 @@ const env = {
   resetTokenExpiresMinutes: Number(process.env.RESET_TOKEN_EXPIRES_MINUTES) || 30,
   deadlineAlertHours: Number(process.env.DEADLINE_ALERT_HOURS) || 24,
 };
+
+if (env.nodeEnv !== 'development') {
+  if (
+    env.jwtSecret === 'dev-only-change-this-secret-before-production' ||
+    env.jwtSecret.length < 32 ||
+    env.jwtSecret.toLowerCase().startsWith('replace-with-')
+  ) {
+    throw new Error('JWT_SECRET must be configured with at least 32 characters outside development.');
+  }
+  if (
+    env.internalApiKey === 'dev-internal-service-key' ||
+    env.internalApiKey.length < 32 ||
+    env.internalApiKey.toLowerCase().startsWith('replace-with-')
+  ) {
+    throw new Error('INTERNAL_API_KEY must be configured with at least 32 characters outside development.');
+  }
+}
 
 export default env;

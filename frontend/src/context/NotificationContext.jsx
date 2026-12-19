@@ -1,23 +1,52 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useReducer } from 'react';
 import api from '../services/api';
 import { connectSocket, disconnectSocket } from '../services/socket';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
+import {
+  addNotification,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from '../utils/notificationState';
 
 const NotificationContext = createContext(null);
+const initialState = { notifications: [], unreadCount: 0 };
+
+function notificationReducer(state, action) {
+  switch (action.type) {
+    case 'replace':
+      return {
+        ...state,
+        notifications: action.notifications,
+        unreadCount: action.unreadCount,
+      };
+    case 'add':
+      return addNotification(state, action.notification);
+    case 'read':
+      return markNotificationRead(state, action.id);
+    case 'readAll':
+      return markAllNotificationsRead(state);
+    case 'clear':
+      return initialState;
+    default:
+      return state;
+  }
+}
 
 export function NotificationProvider({ children }) {
   const { user, token } = useAuth();
   const toast = useToast();
-  const [notifications, setNotifications] = useState([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [{ notifications, unreadCount }, dispatch] = useReducer(notificationReducer, initialState);
 
   const fetchNotifications = useCallback(async () => {
     if (!token) return;
     try {
       const { data } = await api.get('/notifications?limit=25');
-      setNotifications(data.data.notifications || []);
-      setUnreadCount(data.data.unreadCount || 0);
+      dispatch({
+        type: 'replace',
+        notifications: data.data.notifications || [],
+        unreadCount: data.data.unreadCount || 0,
+      });
     } catch {
       // Ignore transient fetch errors
     }
@@ -25,8 +54,7 @@ export function NotificationProvider({ children }) {
 
   useEffect(() => {
     if (!user || !token) {
-      setNotifications([]);
-      setUnreadCount(0);
+      dispatch({ type: 'clear' });
       disconnectSocket();
       return undefined;
     }
@@ -35,8 +63,7 @@ export function NotificationProvider({ children }) {
     const socket = connectSocket(token);
     if (socket) {
       socket.on('notification:new', (incoming) => {
-        setNotifications((prev) => [incoming, ...prev]);
-        setUnreadCount((prev) => prev + 1);
+        dispatch({ type: 'add', notification: incoming });
         toast.info(incoming.title);
       });
     }
@@ -49,16 +76,12 @@ export function NotificationProvider({ children }) {
 
   const markAsRead = async (id) => {
     await api.patch(`/notifications/${id}/read`);
-    setNotifications((prev) =>
-      prev.map((n) => (n._id === id ? { ...n, isRead: true, readAt: new Date().toISOString() } : n))
-    );
-    setUnreadCount((prev) => Math.max(0, prev - 1));
+    dispatch({ type: 'read', id });
   };
 
   const markAllRead = async () => {
     await api.patch('/notifications/mark-all-read');
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnreadCount(0);
+    dispatch({ type: 'readAll' });
   };
 
   return (

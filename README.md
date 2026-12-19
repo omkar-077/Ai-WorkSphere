@@ -1,144 +1,371 @@
-# WorkSphere AI – Employee Task & Knowledge Management System
+# AI WorkSphere 
 
-WorkSphere AI is a full-stack enterprise workplace platform built with the **MERN stack** (`frontend/` + `backend/`) and a separate **Python FastAPI RAG microservice** (`ai-service/`).
+### Employee Task & Knowledge Management System
 
-It provides role-based workflows for **HR Administrators**, **Managers**, and **Employees**, combining task management, leave management, document management, real-time Socket.IO notifications, analytics, and an RBAC-secured AI assistant grounded in authorized company documents and personal task records.
+WorkSphere AI is a role-based employee task and knowledge management platform designed to simplify organizational workflows. It combines task management, employee collaboration, document management and an AI-powered Retrieval-Augmented Generation (RAG) chatbot in one application.
 
----
+The platform provides separate workspaces for HR Administrators, Managers and Employees, with role-based access to organizational information and features.
+
+## Features and Functionality
+
+### 1. Role-Based Authentication and Authorization
+- Separate access for HR Administrators, Managers and Employees.
+- JWT-based authentication.
+- Password hashing using bcrypt.
+- Protected routes and role-based permissions.
+- Forgot password and password reset functionality.
+- HR account provisioning through a controlled bootstrap process.
+- Employee registration with controlled department assignment.
+- Token invalidation on logout and password changes/resets.
+
+### 2. Employee and Department Management
+- Manage employee information.
+- Organize employees into departments.
+- Manage manager and employee relationships.
+- Restrict management operations according to user roles.
+
+### 3. Task Management
+- Create and assign tasks to employees.
+- Set task priorities and deadlines.
+- Track task progress and status.
+- Support task submissions and review workflows.
+- Allow managers to approve submissions or request revisions.
+- Enforce team-level access restrictions for managers.
+
+### 4. AI-Powered RAG Chatbot
+- AI-powered question answering using organizational documents.
+- Supports document-based knowledge retrieval.
+- Document text extraction and chunking.
+- Embedding generation and semantic retrieval.
+- Context-aware responses using an LLM.
+- Source-aware responses to help users verify information.
+- Access-controlled retrieval to protect restricted organizational information.
+
+**Knowledge access scopes:**
+- Organization: Organization-level information permitted for the user.
+- Department: Department-specific information.
+- Personal: Information accessible to the individual user.
+
+### 5. Document Management
+- Upload supported organizational documents.
+- Extract and process document content.
+- Generate embeddings for semantic retrieval.
+- Associate documents with appropriate access permissions.
+- Restrict retrieval based on document access rules.
+
+### 6. Leave Management
+- Submit employee leave requests.
+- Review leave requests according to assigned permissions.
+- Approve or reject requests.
+
+### 7. Real-Time Notifications
+- Real-time updates using Socket.IO.
+- Task-related notifications.
+- Submission and review notifications.
+- Leave-related notifications.
+- Notification history and unread count management.
+
+### 8. Role-Based Dashboards
+- HR dashboard for organizational management.
+- Manager dashboard for team and task monitoring.
+- Employee dashboard for personal tasks and activities.
+
+## Technologies Used
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React.js, Vite, Tailwind CSS |
+| Routing | React Router DOM |
+| State Management | Context API |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcrypt |
+| Real-Time Communication | Socket.IO |
+| AI Service | Python, FastAPI |
+| RAG Framework | LangChain |
+| LLM | Gemini / OpenAI |
+| Vector Search | MongoDB Atlas Vector Search |
+| Document Processing | PyMuPDF, python-docx |
+| API Testing | Postman |
+| Version Control | Git, GitHub |
+
+## Application Architecture
+
+WorkSphere AI follows a modular architecture with three primary application layers.
+
+1. **Frontend:** React application responsible for the user interface and role-specific dashboards.
+2. **Backend:** Node.js and Express application responsible for authentication, authorization, business logic, database operations and real-time communication.
+3. **AI/RAG Service:** Independent Python FastAPI service responsible for document processing, embeddings, retrieval and AI-generated responses.
+
+### Architecture Overview
+
+```mermaid
+flowchart TD
+    A[HR Administrator]
+    B[Manager]
+    C[Employee]
+
+    A --> D[React Frontend]
+    B --> D
+    C --> D
+
+    D <--> E[Node.js / Express Backend]
+
+    E <--> F[(MongoDB Atlas)]
+    E <--> G[Python FastAPI AI Service]
+
+    G --> H[Document Extraction]
+    H --> I[Text Chunking]
+    I --> J[Embeddings]
+    J --> K[Vector Search]
+    K --> L[LLM - Gemini / OpenAI]
+    L --> G
+
+    G --> E
+    E --> D
+```
+
+### RAG Workflow
+
+1. An authorized user uploads a document.
+2. The AI service extracts its text.
+3. The text is divided into smaller chunks.
+4. Embeddings are generated for the chunks.
+5. The embeddings are stored for semantic retrieval.
+6. A user submits a question to the chatbot.
+7. The system checks document permissions and retrieves relevant context.
+8. The LLM generates a response using the retrieved information.
+9. The response and available source references are returned to the frontend.
 
 ## Project Structure
 
 ```text
 worksphere-ai/
-├── frontend/        # React.js (Vite) + Tailwind CSS + Recharts + Socket.IO Client
-├── backend/         # Node.js + Express + Mongoose + JWT + Socket.IO + Multer
-├── ai-service/      # Python FastAPI + LangChain + PyMuPDF + python-docx + MongoDB Vector Search
-├── uploads/         # Runtime storage for uploaded documents and task attachments
-├── docs/
-│   └── API.md       # REST API endpoint reference
+│
+├── frontend/
+│   └── src/
+│
+├── backend/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── services/
+│   ├── sockets/
+│   └── server.js
+│
+├── ai-service/
+│   ├── app/
+│   ├── main.py
+│   └── requirements.txt
+│
+├── uploads/
 ├── .gitignore
 └── README.md
 ```
 
----
+*The structure above is an architectural overview. Refer to the actual source folders for the complete implementation.*
 
-## Prerequisites
+## Setup and Installation
 
-- **Node.js** `v18+` (verified with `v22.19.0`)
-- **Python** `3.11+` (verified with `3.13.7`)
-- **MongoDB** (MongoDB Atlas recommended for native Vector Search, or local MongoDB with built-in cosine fallback)
-- **Gemini API key** (`GOOGLE_API_KEY`) or **OpenAI API key** (`OPENAI_API_KEY`)
+### Prerequisites
 
----
+Install the following before running the project:
 
-## Quick Setup
+- Node.js and npm
+- Python
+- MongoDB or MongoDB Atlas account
+- Git
+- GitHub account
+- Required LLM API credentials (Gemini or OpenAI, depending on configuration)
 
-### 1. Backend (`backend/`)
+### 1. Clone the Repository
 
 ```bash
+git clone https://github.com/YOUR_USERNAME/worksphere-ai.git
+cd worksphere-ai
+```
+
+### 2. Backend Setup
+
+```powershell
 cd backend
 npm install
-cp .env.example .env
 ```
 
-Edit `backend/.env` and set:
-- `MONGODB_URI`
-- `JWT_SECRET` (strong random string, 32+ chars)
-- `INTERNAL_API_KEY` (must match `ai-service/.env`)
+Configure the backend environment variables using the provided `.env.example` file.
 
-*(Optional)* Seed base departments only — **no default user accounts or passwords are created**:
-
-```bash
-npm run seed
+```powershell
+Copy-Item .env.example .env
 ```
 
-Register accounts for any role (**HR Administrator**, **Manager**, or **Employee**) directly from the Registration page (`/register`). You can also issue optional invitation tokens from the HR Employee Management page.
+Add the required MongoDB connection string, JWT secrets and other configuration values.
 
-Start the backend server:
+### 3. AI / RAG Service Setup
 
-```bash
-npm run dev
-```
+Open a separate terminal:
 
-Runs at `http://localhost:5000` (`GET /api/health`).
-
----
-
-### 2. AI / RAG Service (`ai-service/`)
-
-```bash
+```powershell
 cd ai-service
+
 python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
+
+.\.venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
-cp .env.example .env
 ```
 
-Edit `ai-service/.env` and set:
-- `MONGODB_URI` and `MONGODB_DB_NAME` (same database as backend)
-- `INTERNAL_API_KEY` (exact match with `backend/.env`)
-- `LLM_PROVIDER=gemini` with `GOOGLE_API_KEY=...` (or `LLM_PROVIDER=openai` with `OPENAI_API_KEY=...`)
-- `USE_ATLAS_VECTOR_SEARCH=true` if using MongoDB Atlas Vector Search (leave `false` for local MongoDB cosine-similarity fallback)
+Configure the required AI provider credentials and vector database settings according to the project's environment configuration.
 
-Start the FastAPI service:
+### 4. Frontend Setup
 
-```bash
-uvicorn main:app --host 127.0.0.1 --port 8000 --reload
-```
+Open another terminal:
 
-Runs at `http://127.0.0.1:8000` (`GET /health`).
-
-#### MongoDB Atlas Vector Search Index (optional for Atlas)
-
-Create a Search Index named `vector_index` on the `documentchunks` collection:
-
-```json
-{
-  "fields": [
-    {
-      "type": "vector",
-      "path": "embedding",
-      "numDimensions": 3072,
-      "similarity": "cosine"
-    },
-    { "type": "filter", "path": "accessScope" },
-    { "type": "filter", "path": "departmentId" }
-  ]
-}
-```
-
-> Use `numDimensions: 1536` when using OpenAI `text-embedding-3-small`, or `3072` for Gemini `models/gemini-embedding-001`.
-
----
-
-### 3. Frontend (`frontend/`)
-
-```bash
+```powershell
 cd frontend
 npm install
-cp .env.example .env
+```
+
+Configure the frontend environment variables using the project's `.env.example` file, if provided.
+
+## Running the Application
+
+Run all three services in separate VS Code terminals.
+
+### 1. Backend
+
+**URL:** http://localhost:5000
+
+```powershell
+cd C:\Users\omkar\OneDrive\Desktop\Ai_WorkSpace\worksphere-ai\backend
+
 npm run dev
 ```
 
-Runs at `http://localhost:5173`.
+### 2. AI / RAG Service
+
+**URL:** http://127.0.0.1:8000
+
+```powershell
+cd C:\Users\omkar\OneDrive\Desktop\Ai_WorkSpace\worksphere-ai\ai-service
+
+.\.venv\Scripts\uvicorn.exe main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### 3. Frontend
+
+**URL:** http://localhost:5173
+
+```powershell
+cd C:\Users\omkar\OneDrive\Desktop\Ai_WorkSpace\worksphere-ai\frontend
+
+npm run dev
+```
+
+Once all three services are running, open:
+
+**http://localhost:5173**
+
+Log in using the appropriately provisioned development accounts.
+
+## Testing
+
+Testing was performed during development to check application functionality and address identified issues.
+
+### Development Testing
+
+- Reviewed frontend, backend and Python RAG service.
+- Checked authentication and authorization logic.
+- Reviewed task assignment and submission workflows.
+- Checked notification count handling.
+- Added login and notification regression tests.
+
+### Current Test Status
+
+- Backend test suite: **9 tests passing** using `npm test`.
+- Login tests use mocked user lookup and password comparison.
+- Live database and API integration testing was not covered by those login tests.
+
+Additional integration, end-to-end and RAG permission testing should be performed against the configured application environment before production deployment.
+
+## AI-Assisted Development Experience – CodeZero
+
+CodeZero was used during the development process as an AI-assisted coding and repository analysis tool.
+
+It helped analyze the existing codebase, identify potential issues, review application logic and support targeted implementation improvements.
+
+### Specific Tasks Performed Using CodeZero
+
+**1. Project Architecture and Codebase Audit**
+
+Used CodeZero to analyze the React frontend, Express backend and Python RAG service, identify architectural concerns and review the existing implementation.
+
+**2. Authentication and Authorization Improvements**
+
+Used CodeZero to review authentication and access-control logic, improve employee registration restrictions, introduce controlled HR account provisioning and strengthen token invalidation on logout and password changes.
+
+**3. Task Management and Workflow Validation**
+
+Used CodeZero to identify and address issues involving manager team-level task reassignment permissions and task/submission status transitions.
+
+**4. Notification Handling and Regression Testing**
+
+Used CodeZero to investigate notification count inconsistencies involving duplicate events and repeated read operations, and add regression tests for the affected functionality.
+
+**5. Security and Code Quality Review**
+
+Used CodeZero to identify potential risks involving secret configuration, input validation, access control and application behaviour, and improve the relevant implementation.
+
+### Development Outcome
+
+- Improved authentication and authorization controls.
+- Strengthened task and submission workflow restrictions.
+- Improved notification count consistency.
+- Added login and notification regression tests.
+- Achieved 9 passing tests with the existing backend test suite.
+- No additional dependencies were installed during the described improvement work.
+
+CodeZero assisted with analysis, planning and code improvements. Implementation decisions and testing results were reviewed against the project requirements.
+
+## Screenshots and Demonstration
+
+Add actual screenshots of the running application in the `docs/screenshots/` directory.
+
+Suggested screenshots:
+
+| Screenshot | Description |
+|---|---|
+| Login | Application authentication page |
+| HR Dashboard | Organization management overview |
+| Manager Dashboard | Team and task overview |
+| Employee Dashboard | Personal task workspace |
+| Task Management | Task assignment and tracking |
+| AI Chatbot | RAG-based question answering |
+| Document Management | Organizational document interface |
+| Leave Management | Leave request workflow |
+
+### Project Demonstration
+
+Add a link to a short screen-recorded demonstration here:
+
+`[Add demonstration video URL]`
+
+## Future Improvements
+
+- Expand automated integration and end-to-end test coverage.
+- Improve RAG evaluation and retrieval quality.
+- Add more detailed organizational analytics.
+- Introduce scalable document-processing workflows.
+- Improve monitoring, logging and deployment automation.
+
+## Author
+
+**Omkar Wable**
+
+- GitHub: https://github.com/omkar-077
+- LinkedIn: https://linkedin.com/in/omkar-wable-22712a320/
 
 ---
 
-## Security & RBAC Highlights
-
-- **No default credentials**: The app ships with zero hardcoded user logins. Register any entity (`hr_admin`, `manager`, or `employee`) via `/register`, with optional HR invitation token binding.
-- **Role-based authorization on backend**: After registration/login, all API endpoints verify JWT tokens and enforce role/ownership middleware.
-- **Pre-retrieval RAG filtering**: Both Atlas `$vectorSearch` and the local cosine-similarity fallback apply `accessScope` (`organization` / `department` / `confidential_hr`) and `departmentId` filters **before** similarity ranking.
-- **Internal microservice auth**: Express communicates with FastAPI using `X-Internal-API-Key`. The browser never calls the AI service directly.
-- **Rate limiting & auditing**: Auth and chat endpoints are rate-limited; administrative actions, logins, uploads, task reviews, and leave decisions are recorded in `AuditLog`.
-- **Grounded AI responses**: The assistant cites source document names with page numbers (and task links) and refuses to fabricate answers when context is unavailable.
-
----
-
-## Documentation
-
-- See [docs/API.md](./docs/API.md) for the complete REST API endpoint reference.
+*WorkSphere AI – Bringing employee collaboration, task management and organizational knowledge together in one platform.*

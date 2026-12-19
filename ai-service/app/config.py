@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     app_name: str = "WorkSphere AI RAG Service"
     host: str = "127.0.0.1"
     port: int = 8000
-    environment: str = "development"
+    environment: str = "production"
 
     mongodb_uri: str = "mongodb://127.0.0.1:27017/worksphere_ai"
     mongodb_db_name: str = "worksphere_ai"
@@ -45,3 +45,12 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+if settings.environment.lower() != "development" and (
+    settings.internal_api_key == "dev-internal-service-key"
+    or len(settings.internal_api_key) < 32
+    or settings.internal_api_key.lower().startswith("replace-with-")
+):
+    raise ValueError(
+        "INTERNAL_API_KEY must be configured with at least 32 characters outside development."
+    )

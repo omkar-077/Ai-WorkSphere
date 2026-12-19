@@ -8,6 +8,7 @@ export function signAuthToken(user) {
     {
       sub: user._id.toString(),
       role: user.role,
+      tokenVersion: user.tokenVersion || 0,
     },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
@@ -24,10 +25,14 @@ export async function authenticate(req, res, next) {
     }
 
     const decoded = jwt.verify(token, env.jwtSecret);
-    const user = await User.findById(decoded.sub).select('-passwordHash');
+    const user = await User.findById(decoded.sub).select('+tokenVersion');
 
     if (!user) {
       return next(new ApiError(401, 'User account no longer exists.'));
+    }
+
+    if (decoded.tokenVersion !== user.tokenVersion) {
+      return next(new ApiError(401, 'Your session is no longer valid. Please sign in again.'));
     }
 
     if (!user.isActive) {

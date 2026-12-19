@@ -21,9 +21,12 @@ export function initializeSocketServer(httpServer) {
         return next(new Error('Authentication required'));
       }
       const decoded = jwt.verify(token, env.jwtSecret);
-      const user = await User.findById(decoded.sub).select('_id role isActive');
+      const user = await User.findById(decoded.sub).select('_id role isActive +tokenVersion');
       if (!user || !user.isActive) {
         return next(new Error('Unauthorized socket user'));
+      }
+      if (decoded.tokenVersion !== user.tokenVersion) {
+        return next(new Error('Session is no longer valid'));
       }
       socket.userId = user._id.toString();
       socket.userRole = user.role;
@@ -49,4 +52,9 @@ export function initializeSocketServer(httpServer) {
 export function emitToUser(userId, eventName, payload) {
   if (!ioInstance || !userId) return;
   ioInstance.to(`user:${userId.toString()}`).emit(eventName, payload);
+}
+
+export function disconnectUserSockets(userId) {
+  if (!ioInstance || !userId) return;
+  ioInstance.in(`user:${userId.toString()}`).disconnectSockets(true);
 }

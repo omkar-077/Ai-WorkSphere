@@ -41,6 +41,9 @@ export const createSubmission = asyncHandler(async (req, res) => {
   if (!canUserAccessTask(req.user, task)) {
     throw new ApiError(403, 'You are not assigned to this task.');
   }
+  if (!['To Do', 'In Progress', 'Revision Requested'].includes(task.status)) {
+    throw new ApiError(400, 'This task is not accepting another submission right now.');
+  }
 
   const attachments = (req.files || []).map((file) => mapUploadedAttachment(file));
   const submission = await TaskSubmission.create({
@@ -97,12 +100,25 @@ export const reviewSubmission = asyncHandler(async (req, res) => {
   if (!canUserManageTask(req.user, task)) {
     throw new ApiError(403, 'Only authorized managers or HR can review task submissions.');
   }
+  if (submission.status !== 'pending') {
+    throw new ApiError(400, 'This submission has already been reviewed.');
+  }
 
-  submission.status = status;
-  submission.reviewedBy = req.user._id;
-  submission.reviewComment = reviewComment || '';
-  submission.reviewedAt = new Date();
-  await submission.save();
+  const reviewedSubmission = await TaskSubmission.findOneAndUpdate(
+    { _id: submission._id, status: 'pending' },
+    {
+      $set: {
+        status,
+        reviewedBy: req.user._id,
+        reviewComment: reviewComment || '',
+        reviewedAt: new Date(),
+      },
+    },
+    { new: true, runValidators: true }
+  );
+  if (!reviewedSubmission) {
+    throw new ApiError(400, 'This submission has already been reviewed.');
+  }
 
   if (status === 'approved') {
     task.status = 'Completed';
@@ -141,7 +157,7 @@ export const reviewSubmission = asyncHandler(async (req, res) => {
     req,
   });
 
-  const populated = await TaskSubmission.findById(submission._id)
+  const populated = await TaskSubmission.findById(reviewedSubmission._id)
     .populate('submittedBy', 'fullName email jobTitle')
     .populate('reviewedBy', 'fullName email role');
 

@@ -6,7 +6,9 @@ import { User } from '../models/User.js';
 import { Invitation } from '../models/Invitation.js';
 import { Department } from '../models/Department.js';
 import { signAuthToken } from '../middleware/auth.js';
+import { disconnectUserSockets } from '../sockets/index.js';
 import { recordAuditLog } from '../services/auditService.js';
+import { authenticateCredentials, loginSchema } from '../services/loginService.js';
 import { ROLES } from '../utils/constants.js';
 import { ApiError, asyncHandler, sendSuccess } from '../utils/http.js';
 
@@ -22,18 +24,13 @@ export const registerSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required.').max(100),
   email: z.string().trim().email('Enter a valid email address.').toLowerCase(),
   password: passwordRule,
-  role: z.enum([ROLES.HR_ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE]).optional(),
+  role: z.literal(ROLES.EMPLOYEE).optional(),
   departmentId: z.string().trim().optional().nullable(),
   departmentName: z.string().trim().max(100).optional(),
   departmentCode: z.string().trim().max(20).optional(),
   jobTitle: z.string().trim().max(100).optional(),
   phone: z.string().trim().max(30).optional(),
   invitationToken: z.string().trim().optional().nullable(),
-});
-
-export const loginSchema = z.object({
-  email: z.string().trim().email('Enter a valid email address.').toLowerCase(),
-  password: z.string().min(1, 'Password is required.'),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -52,19 +49,6 @@ export const changePasswordSchema = z.object({
 
 function hashToken(rawToken) {
   return crypto.createHash('sha256').update(rawToken).digest('hex');
-}
-
-function generateDepartmentCode(name) {
-  const letters = name
-    .replace(/[^A-Za-z0-9\s]/g, '')
-    .trim()
-    .split(/\s+/)
-    .map((part) => (part.length >= 2 ? part.slice(0, 3) : part))
-    .join('')
-    .toUpperCase()
-    .slice(0, 6);
-  const suffix = crypto.randomBytes(1).toString('hex').toUpperCase();
-  return `${letters || 'DEPT'}${suffix}`;
 }
 
 function serializeUser(user) {
@@ -90,7 +74,6 @@ export const register = asyncHandler(async (req, res) => {
     fullName,
     email,
     password,
-    role: requestedRole,
     departmentId: requestedDeptId,
     departmentName,
     departmentCode,
@@ -104,8 +87,12 @@ export const register = asyncHandler(async (req, res) => {
     throw new ApiError(409, 'An account with this email already exists.');
   }
 
-  let assignedRole = requestedRole || ROLES.EMPLOYEE;
-  let assignedDepartmentId = requestedDeptId || null;
+  if (!invitationToken && (requestedDeptId || departmentName || departmentCode)) {
+    throw new ApiError(403, 'Department assignment requires an HR invitation.');
+  }
+
+  let assignedRole = ROLES.EMPLOYEE;
+  let assignedDepartmentId = null;
   let assignedManagerId = null;
   let registrationSource = 'self';
   let invitation = null;
@@ -132,32 +119,6 @@ export const register = asyncHandler(async (req, res) => {
     assignedDepartmentId = invitation.departmentId || null;
     assignedManagerId = invitation.managerId || null;
     registrationSource = 'invitation';
-  } else {
-    // Self-registration: optionally create or attach to a department
-    if (departmentName && departmentName.trim().length >= 2) {
-      const cleanName = departmentName.trim();
-      let existingDept = await Department.findOne({
-        name: new RegExp(`^${cleanName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
-      });
-      if (!existingDept) {
-        const cleanCode = (departmentCode || '').trim().toUpperCase() || generateDepartmentCode(cleanName);
-        existingDept = await Department.create({
-          name: cleanName,
-          code: cleanCode,
-          description: '',
-          isActive: true,
-        });
-      }
-      assignedDepartmentId = existingDept._id;
-    } else if (assignedDepartmentId) {
-      const dept = await Department.findById(assignedDepartmentId);
-      if (!dept) {
-        throw new ApiError(400, 'Selected department does not exist.');
-      }
-      if (assignedRole === ROLES.EMPLOYEE && dept.managerId) {
-        assignedManagerId = dept.managerId;
-      }
-    }
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
@@ -208,23 +169,16 @@ export const register = asyncHandler(async (req, res) => {
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
 
-  const user = await User.findOne({ email })
-    .select('+passwordHash')
-    .populate('departmentId', 'name code')
-    .populate('managerId', 'fullName email');
-
-  if (!user) {
-    throw new ApiError(401, 'Invalid email or password.');
-  }
-
-  const isMatch = await bcrypt.compare(password, user.passwordHash);
-  if (!isMatch) {
-    throw new ApiError(401, 'Invalid email or password.');
-  }
-
-  if (!user.isActive) {
-    throw new ApiError(403, 'Your account has been deactivated. Please contact HR.');
-  }
+  const user = await authenticateCredentials({
+    email,
+    password,
+    findUser: (loginEmail) =>
+      User.findOne({ email: loginEmail })
+        .select('+passwordHash')
+        .populate('departmentId', 'name code')
+        .populate('managerId', 'fullName email'),
+    comparePassword: bcrypt.compare,
+  });
 
   user.lastLoginAt = new Date();
   await user.save();
@@ -250,6 +204,8 @@ export const getMe = asyncHandler(async (req, res) => {
 });
 
 export const logout = asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } });
+  disconnectUserSockets(req.user._id);
   await recordAuditLog({
     actor: req.user,
     action: 'auth.logout',
@@ -308,7 +264,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
   const user = await User.findOne({
     resetPasswordTokenHash: tokenHash,
     resetPasswordExpiresAt: { $gt: new Date() },
-  }).select('+resetPasswordTokenHash +resetPasswordExpiresAt');
+  }).select('+resetPasswordTokenHash +resetPasswordExpiresAt +tokenVersion');
 
   if (!user) {
     throw new ApiError(400, 'Reset token is invalid or has expired.');
@@ -317,7 +273,9 @@ export const resetPassword = asyncHandler(async (req, res) => {
   user.passwordHash = await bcrypt.hash(password, 12);
   user.resetPasswordTokenHash = null;
   user.resetPasswordExpiresAt = null;
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
+  disconnectUserSockets(user._id);
 
   await recordAuditLog({
     actor: user,
@@ -332,7 +290,7 @@ export const resetPassword = asyncHandler(async (req, res) => {
 
 export const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
-  const user = await User.findById(req.user._id).select('+passwordHash');
+  const user = await User.findById(req.user._id).select('+passwordHash +tokenVersion');
 
   const isMatch = await bcrypt.compare(currentPassword, user.passwordHash);
   if (!isMatch) {
@@ -340,7 +298,9 @@ export const changePassword = asyncHandler(async (req, res) => {
   }
 
   user.passwordHash = await bcrypt.hash(newPassword, 12);
+  user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
+  disconnectUserSockets(user._id);
 
   await recordAuditLog({
     actor: user,
