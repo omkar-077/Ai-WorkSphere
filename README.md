@@ -269,6 +269,49 @@ Once all three services are running, open:
 
 Log in using the appropriately provisioned development accounts.
 
+## Seed Accounts and Testing
+
+WorkSphere AI supports three user roles: HR Administrator, Manager, and Employee.
+
+For local development, seed accounts can be created for testing role-based access and dashboard functionality.
+
+| Role | Email |
+|---|---|
+| HR Administrator | hr@worksphere.ai |
+| Manager | manager@worksphere.ai |
+| Employee | employee@worksphere.ai |
+
+### Configure Seed Credentials
+
+Seed credentials can be customized using environment variables in `backend/.env`.
+
+```env
+SEED_HR_EMAIL=hr@worksphere.ai
+SEED_HR_PASSWORD=your_secure_password
+
+SEED_MANAGER_EMAIL=manager@worksphere.ai
+SEED_MANAGER_PASSWORD=your_secure_password
+
+SEED_EMPLOYEE_EMAIL=employee@worksphere.ai
+SEED_EMPLOYEE_PASSWORD=your_secure_password
+```
+
+### Run the Seed Script
+
+From the backend directory, execute:
+
+```powershell
+npm run seed
+```
+
+This creates or updates the three designated seed accounts in MongoDB.
+
+**Note:** Running the seed command resets passwords for the configured seed email addresses. Other user accounts remain untouched.
+
+These accounts are intended for local development and testing. Do not use default seed credentials in production.
+
+
+
 ## Testing
 
 Testing was performed during development to check application functionality and address identified issues.
