@@ -350,7 +350,7 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
 ![AI Chatbot](docs/Ai_Assistant.png)
 
 ### 7. Document Management
-![Document Management](docs/Document.png)
+![Document Management](docs/Documents.png)
 
 
  
