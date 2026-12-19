@@ -332,11 +332,10 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
  
 ## Screenshots 
 
-### 1. Login Page
-![Login Page](docs/screenshots/login.png)
+ 
 
-### 2. HR Dashboard
-![HR Dashboard](docs/screenshots/hr-dashboard.png)
+### 1. HR Dashboard
+![HR Dashboard](docs/Dashboard.png)
 
 ### 3. Manager Dashboard
 ![Manager Dashboard](docs/screenshots/manager-dashboard.png)
@@ -348,18 +347,13 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
 ![Task Management](docs/screenshots/task-management.png)
 
 ### 6. AI Chatbot
-![AI Chatbot](docs/screenshots/ai-chatbot.png)
+![AI Chatbot](docs/Ai_Assistant.png)
 
 ### 7. Document Management
-![Document Management](docs/screenshots/document-management.png)
+![Document Management](docs/Document.png)
 
 
-### Project Demonstration
-
-Add a link to a short screen-recorded demonstration here:
-
-`[Add demonstration video URL]`
-
+ 
 ## Future Improvements
 
 - Expand automated integration and end-to-end test coverage.
