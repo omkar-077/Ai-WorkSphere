@@ -343,8 +343,8 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
 ### 4. Employee Dashboard
 ![Employee Dashboard](docs/screenshots/employee-dashboard.png)
 
-### 5. Task Management
-![Task Management](docs/screenshots/task-management.png)
+### 5. Department Management
+![Task Management](docs/Department.png)
 
 ### 6. AI Chatbot
 ![AI Chatbot](docs/Ai_Assistant.png)
