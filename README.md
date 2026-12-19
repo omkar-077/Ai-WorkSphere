@@ -380,19 +380,17 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
 ### 1. HR Dashboard
 ![HR Dashboard](docs/DashBoard.png)
 
-### 3. Manager Dashboard
-![Manager Dashboard](docs/screenshots/manager-dashboard.png)
+### 2. Manager Dashboard
+![Manager Dashboard](docs/Manager.png)
 
-### 4. Employee Dashboard
-![Employee Dashboard](docs/screenshots/employee-dashboard.png)
-
-### 5. Department Management
+ 
+### 3. Department Management
 ![Task Management](docs/Department.png)
 
-### 6. AI Chatbot
+### 4. AI Chatbot
 ![AI Chatbot](docs/Ai_Assistant.png)
 
-### 7. Document Management
+### 5. Document Management
 ![Document Management](docs/Documents.png)
 
 
