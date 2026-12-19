@@ -335,7 +335,7 @@ CodeZero assisted with analysis, planning and code improvements. Implementation 
  
 
 ### 1. HR Dashboard
-![HR Dashboard](docs/Dashboard.png)
+![HR Dashboard](docs/DashBoard.png)
 
 ### 3. Manager Dashboard
 ![Manager Dashboard](docs/screenshots/manager-dashboard.png)
