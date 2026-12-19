@@ -328,22 +328,31 @@ Used CodeZero to identify potential risks involving secret configuration, input 
 
 CodeZero assisted with analysis, planning and code improvements. Implementation decisions and testing results were reviewed against the project requirements.
 
-## Screenshots and Demonstration
+ 
+ 
+## Screenshots 
 
-Add actual screenshots of the running application in the `docs/screenshots/` directory.
+### 1. Login Page
+![Login Page](docs/screenshots/login.png)
 
-Suggested screenshots:
+### 2. HR Dashboard
+![HR Dashboard](docs/screenshots/hr-dashboard.png)
 
-| Screenshot | Description |
-|---|---|
-| Login | Application authentication page |
-| HR Dashboard | Organization management overview |
-| Manager Dashboard | Team and task overview |
-| Employee Dashboard | Personal task workspace |
-| Task Management | Task assignment and tracking |
-| AI Chatbot | RAG-based question answering |
-| Document Management | Organizational document interface |
-| Leave Management | Leave request workflow |
+### 3. Manager Dashboard
+![Manager Dashboard](docs/screenshots/manager-dashboard.png)
+
+### 4. Employee Dashboard
+![Employee Dashboard](docs/screenshots/employee-dashboard.png)
+
+### 5. Task Management
+![Task Management](docs/screenshots/task-management.png)
+
+### 6. AI Chatbot
+![AI Chatbot](docs/screenshots/ai-chatbot.png)
+
+### 7. Document Management
+![Document Management](docs/screenshots/document-management.png)
+
 
 ### Project Demonstration
 
