@@ -287,13 +287,13 @@ Seed credentials can be customized using environment variables in `backend/.env`
 
 ```env
 SEED_HR_EMAIL=hr@worksphere.ai
-SEED_HR_PASSWORD=your_secure_password
+SEED_HR_PASSWORD=HrAdmin@123!
 
 SEED_MANAGER_EMAIL=manager@worksphere.ai
-SEED_MANAGER_PASSWORD=your_secure_password
+SEED_MANAGER_PASSWORD=Manager@123!
 
 SEED_EMPLOYEE_EMAIL=employee@worksphere.ai
-SEED_EMPLOYEE_PASSWORD=your_secure_password
+SEED_EMPLOYEE_PASSWORD=Employee@123!
 ```
 
 ### Run the Seed Script
